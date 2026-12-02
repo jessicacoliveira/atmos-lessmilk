@@ -1,3 +1,20 @@
+# Andamento
+
+| Jogo | Analisado |
+|---|---|
+| [Run!](Run/) | sim |
+| [Pixel War](pixel_war/) | — |
+| [Box Jump](box_jump/) | — |
+| [Man vs Penguins](man_penguins/) | — |
+| [Fill the Holes](fill_the_holes/) | — |
+| [Princess Quest](princess_quest/) | — |
+| [Connected](connected/) | — |
+| [Save the City](save_the_city/) | sim |
+| [I Hate Rabbits](i_hate_rabbits/) | — |
+| [Dark Blue](dark_blue/) | — |
+| [The Three Hearts](the_three_hearts/) | — |
+| [Crazy Snake](crazy_snake/) | — |
+
 # Módulos auxiliares
 ## motion.atm
 
@@ -19,23 +36,6 @@ Como cada movimento é uma task, com `await` o código aguarda até o movimento 
 | `Motion.accelerate` | parte do repouso e acelera | MUV: `a = 2 (pf - p0) / t²` |
 | `Motion.decelerate` | parte rápido e freia até parar | MUV: `v0 = 2 (pf - p0) / t`, `a = -v0 / t` |
 | `Motion.bounce_end` | cai até o alvo e quica 3 vezes | queda acelerada com 3 quiques, cada um com metade do tempo e 1/4 da altura do anterior |
-
-# Andamento
-
-| Jogo | Analisado |
-|---|---|
-| [Run!](Run/) | sim |
-| [Pixel War](pixel_war/) | — |
-| [Box Jump](box_jump/) | — |
-| [Man vs Penguins](man_penguins/) | — |
-| [Fill the Holes](fill_the_holes/) | — |
-| [Princess Quest](princess_quest/) | — |
-| [Connected](connected/) | — |
-| [Save the City](save_the_city/) | sim |
-| [I Hate Rabbits](i_hate_rabbits/) | — |
-| [Dark Blue](dark_blue/) | — |
-| [The Three Hearts](the_three_hearts/) | — |
-| [Crazy Snake](crazy_snake/) | — |
 
 ## particles.atm
 
