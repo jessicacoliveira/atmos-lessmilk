@@ -24,14 +24,12 @@ set city = pico.layer.images [ mode='!', key=:city, path="media/city.png", sheet
 pico.layer.image [ mode='!', key=:explosion, path="media/explosion.png" ]
 task Play(){
     var score = 0
-    var current_sentence = 1
 
     ;; instructions
     spawn{
         val fade_out = [ alpha = 255 ]
         par:any {
-            await until (current_sentence == 1)
-            val first_letter = string.byte(string.sub(string.upper(sentences@current_sentence),1,1))
+            val first_letter = string.byte(string.sub(string.upper(sentences@1),1,1))
             await :key.dn until (string.byte(string.upper(it.key)) == first_letter)
             await Motion.linear(fade_out, [ alpha = 0 ], INSTRUCTIONS_FADE)
         } with {
@@ -64,8 +62,8 @@ task Play(){
     par:any{
         loop i in #sentences{
             val frase = []
-            var teste = sentences@current_sentence
-            val sentence_tam = #(sentences@current_sentence)
+            val teste = sentences@i
+            val sentence_tam = #(sentences@i)
             val sentence_up = string.upper(teste)
             val start_x = 0.5 - ((sentence_tam * LETTER.spacing)/2)
 
@@ -77,16 +75,19 @@ task Play(){
                     set frase@+ = let
                 }
             }
-            if current_sentence == 2 => emit @bomb :start
+            if i == 2 => emit @bomb :start
 
             par:any {
-                loop _, letra in frase {
+                loop k, letra in frase {
                     val l = string.upper(letra.pub.letter)
-                    await :key.dn until (string.upper(it.key) == l)
+                    val evt = await :key.dn until (string.upper(it.key) == l)
                     emit @letra (:typed [bomb.pub.rect])
                     set score = score + SCORE_LETTER
+                    val prox = frase@(k+1)
+                    if prox && (string.upper(prox.pub.letter) == l) {
+                        await :key.up [key=evt.key]
+                    }
                 }
-                set current_sentence = current_sentence + 1
             } with {
                 loop on :clock{
                     loop _, letra in all_letters {

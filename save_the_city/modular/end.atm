@@ -2,7 +2,6 @@ val pico = require "pico"
 val Motion = require "motion"
 
 task End (score){
-    set CITY_FRAME = DEAD_CITY
     val restart_rect = [ '%', x = 0.5, y = 0.4, w = 0.3, h = 0.08 ]
     val fade_in_score = [ alpha = 0 ]
     val fade_out_explosion = [ alpha = 255 ]
@@ -22,7 +21,7 @@ task End (score){
             await Motion.linear(fade_in_score, [ alpha = 255 ], END.score_fade)
         } with {
             pico.layer.image [ mode='!', key=:restart, path="media/restart.png" ]
-            pico.layer.text [ key=:score_label, dim=[ '!', h=18 ], text="the city is gone. you saved_" ++ score ++ "_lives" ]
+            pico.layer.text [ key=:score_label, dim=[ '!', h=18 ], text="the city is gone. you saved " ++ score ++ " lives" ]
             val city_rect = [ '%', x = 0.5, y = CITY.y, w = CITY.w, h = CITY.h ]
             val explosion_rect = [ '%', x = 0.5, y = EXPLOSION.y, w = EXPLOSION.w, h = EXPLOSION.h, anchor = 'S' ]
             val score_rect = [ '%', x = 0.5, y = 0.2 ]

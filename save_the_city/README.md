@@ -124,9 +124,9 @@ task Bomb (){
 
 ## 3. Partida (play.atm)
 
-**Play() é a task da partida.**
+**Play() é a task que gerencia a partida.**
 
-*A `Play()` é a task que gerencia a partida.* Ela mostra as instruções iniciais, desenha a cidade, cria a bomba e as letras de cada frase, espera a digitação do jogador e verifica as colisões entre as entidades. Quando a bomba chega à cidade, a partida acaba e a pontuação é repassada ao laço principal quando a task morre.
+Ela mostra as instruções iniciais, desenha a cidade, cria a bomba e as letras de cada frase, espera a digitação do jogador e verifica as colisões entre as entidades. Quando a bomba chega à cidade, a partida acaba e a pontuação é repassada ao laço principal quando a task morre.
 
 ```
 task Play(){
@@ -289,6 +289,69 @@ Mas ha dois recursos que acumulam durante a execução do jogo:
 - **Botões.** Cada tela final cria um botão de restart novo. Ao ser criado, ele entra na lista de objetos clicáveis do motor (`game.input.interactiveItems`). A troca de tela desliga a entrada do botão, mas não o tira da lista, então o número de cópias cresce em 1 por rodada.
 
 Em Atmos, cada letra criada em `Letter()` cria a sua própria camada de texto, com uma chave por letra e por frase. Essa layer não é apagada quando a task termina, apenas quando o `pico.pop()` é chamado no final da rodada. É o equivalente, no port, do `group_text` crescendo no Phaser. A diferença é que o `pop` libera tudo de uma vez. Mas, novamente, esse ponto é do pico-sdl e não da linguagem.
+
+## Variáveis de controle
+
+Tudo o que o jogo precisa lembrar entre um frame e outro (qual letra, qual frase, se a tecla está pressionada, se a partida acabou) fica guardado em campos do objeto da tela `this.` ou das letras, e é testado em condicionais dentro do `update`. 
+
+| Variável | Descrição | Em Atmos |
+|---|---|---|
+| `this.dead` | "impede" o `update` de rodar depois que a bomba chega à cidade: `if (this.dead) return` | o `par:any` da `Play()` termina e seus ramos deixam de existir |
+| `this.keyReset` | só aceita a tecla de novo depois que ela é solta | `await :key.dn` e `await :key.up [key=evt.key]` |
+| `this.i` | posição da letra que o jogo espera na frase | a posição no próprio laço `loop k, letra in frase` |
+| `this.level` | número da frase (faz a bomba cair na 2ª frase) | o contador do próprio laço `loop i in #sentences` (`if i == 2 => emit @bomb :start`) |
+| `e.alpha` e `e.alive` | marcam a letra que já acertou a bomba ou saiu da tela | a task `Letter()` termina e sai da pool |
+
+São **6 variáveis de controle no Phaser e nenhuma em Atmos**.
+
+**`this.dead`.** Como não existe uma tela de fim, o `Play` continua ativo durante a explosão e a tela final. Sem testar essa flag, o jogo continuaria lendo o teclado, disparando letras, testando colisões e chamando `end()` de novo. Em Atmos, quando a bomba chega à cidade, o `par:any` simplesmente termina.
+
+**`this.keyReset`.** O `isDown` é verdadeiro enquanto a tecla estiver pressionada. O `keyReset` é uma flag para evitar que o jogador marque dois pontos seguidos sem digitar como no caso do `e` em "keep" (tem que digitar um `e` e depois outro). Em Atmos, além do `:key.dn` o port espera a mesma tecla subir (`await :key.up [key=evt.key]`) antes de aceitar a próxima, sem flags.
+
+**`this.i`.** Índice de um loop *rasgado* pelo update. No Phaser, `this.i` guarda a posição da letra que o jogo espera na frase entre as chamadas do update. Como o `update` é um *callback* que roda a cada quadro e precisa retornar, ele não pode ficar parado no meio de um laço. A mesma variável ainda serve de índice de dados (`fire_letter` usa `this.text[this.i]`), acumulando dois papéis.
+
+**`this.level`.** É o contador do loop das frases, o laço de fora. O início fica no `create`, o avanço dentro do `draw_sentence`, e não há teste de fim. Quando a frase acaba, o jogo precisa zerar o contador de dentro e avançar o de fora juntos (`this.i = 0; this.draw_sentence();`). Ele também é lido por outras partes do jogo e as instruções somem quando ele vale 1,a bomba começa a cair quando ele vale 2.
+
+**`e.alpha` e `e.alive`.** `alpha` é a transparência usada para desenhar e `alive` é o que o `forEachAlive` usa para escolher quais letras *vivas* percorrer. Ambas são usadas internamente pelo framework. O jogo usa as duas para marcar a letra como "morta" (alive recebe false). Em Atmos, a letra termina quando o seu `par:any` acaba e a transparência (`fade.alpha`) é só um dado de desenho.
+
+## Laços de longa duração
+
+Provavelmente um bom exemplo de **stack ripping** (porque tem um exemplo do laço inteiro e outro dele repartido).
+
+Há dois laços que percorrem **a mesma frase** em situações distintas.
+
+### Laço 1: criando as letras (`draw_sentence`)
+
+```js
+for (var i = 0; i < this.s.length; i++)
+  if (this.s[i] != " ") {
+    // cria a letra i na tela
+  }
+```
+
+O laço passa por todas as letras da frase **de uma vez só** e cria cada uma na tela, na mesma chamada da função, sem esperar nada, **em menos de um quadro**.
+Quando a função termina, o `i` some, mas a frase já está na tela então não importa mais. É um `for` normal, com um `i` local.
+
+### Laço 2: esperando o jogador digitar a letra
+
+O jogador pode **demorar** a digitar as letras: 1 segundo, 5 segundos ou simplesmente desistir e deixar a bomba cair.
+Ou seja, é uma ação que pode (e deve) consumir mais de 1 quadro. Só que o `update()` não pode esperar, o **Game Loop não pode esperar**.
+
+```js
+for (var i = 0; i < this.s.length; i++) {
+  espere o jogador apertar a tecla da letra i;
+  dispare a letra i;
+}
+```
+Como a versão acima não é possível:
+
+- o contador, que seria o `i` local, virou **`this.i`**;
+- a cada quadro, o `update()` olha o `this.i` para saber qual letra está esperando, testa a condição da tecla apertada e soma this.i += 1 se for verdadeira;
+- no quadro seguinte, começa tudo de novo do topo da `update()`, olhando o `this.i` outra vez.
+
+O "laço" existe espalhado pelas chamadas do `update`.
+
+> callbacks cannot use long-lasting locals and loops
 
 
 

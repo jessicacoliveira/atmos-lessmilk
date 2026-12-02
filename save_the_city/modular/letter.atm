@@ -27,12 +27,10 @@ task Letter (charac, pos_sentence, x0, num_sentence){
 
     } with {
         loop on :draw {
-            pico.push()
             pico.set.layer(key)
             pico.set.effect [ alpha = math.floor(fade.alpha) ]
             pico.set.layer(:world)
             pico.output.draw.layer(key, char_rect)
-            pico.pop()
         }
     } with {
         await :hit

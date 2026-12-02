@@ -63,12 +63,10 @@ task Letter (charac, pos_sentence, x0, num_sentence){
 
     } with {
         loop on :draw {
-            pico.push()
             pico.set.layer(key)
             pico.set.effect [ alpha = math.floor(fade.alpha) ]
             pico.set.layer(:world)
             pico.output.draw.layer(key, char_rect)
-            pico.pop()
         }
     } with {
         await :hit
@@ -106,14 +104,12 @@ val city = pico.layer.images [ mode='!', key=:city, path="media/city.png", sheet
 pico.layer.image [ mode='!', key=:explosion, path="media/explosion.png" ]
 task Play(){
     var score = 0
-    var current_sentence = 1
 
     ;; instructions
     spawn{
         val fade_out = [ alpha = 255 ]
         par:any {
-            await until (current_sentence == 1)
-            val first_letter = string.byte(string.sub(string.upper(sentences@current_sentence),1,1))
+            val first_letter = string.byte(string.sub(string.upper(sentences@1),1,1))
             await :key.dn until (string.byte(string.upper(it.key)) == first_letter)
             await Motion.linear(fade_out, [ alpha = 0 ], INSTRUCTIONS_FADE)
         } with {
@@ -146,8 +142,8 @@ task Play(){
     par:any{
         loop i in #sentences{
             val frase = []
-            var teste = sentences@current_sentence
-            val sentence_tam = #(sentences@current_sentence)
+            val teste = sentences@i
+            val sentence_tam = #(sentences@i)
             val sentence_up = string.upper(teste)
             val start_x = 0.5 - ((sentence_tam * LETTER.spacing)/2)
 
@@ -159,16 +155,19 @@ task Play(){
                     set frase@+ = let
                 }
             }
-            if current_sentence == 2 => emit @bomb :start
+            if i == 2 => emit @bomb :start
 
             par:any {
-                loop _, letra in frase {
+                loop k, letra in frase {
                     val l = string.upper(letra.pub.letter)
-                    await :key.dn until (string.upper(it.key) == l)
+                    val evt = await :key.dn until (string.upper(it.key) == l)
                     emit @letra (:typed [bomb.pub.rect])
                     set score = score + SCORE_LETTER
+                    val prox = frase@(k+1)
+                    if prox && (string.upper(prox.pub.letter) == l) {
+                        await :key.up [key=evt.key]
+                    }
                 }
-                set current_sentence = current_sentence + 1
             } with {
                 loop on :clock{
                     loop _, letra in all_letters {
@@ -219,7 +218,6 @@ task Play(){
     score
 }
 task End (score){
-    set CITY_FRAME = DEAD_CITY
     val restart_rect = [ '%', x = 0.5, y = 0.4, w = 0.3, h = 0.08 ]
     val fade_in_score = [ alpha = 0 ]
     val fade_out_explosion = [ alpha = 255 ]
@@ -239,7 +237,7 @@ task End (score){
             await Motion.linear(fade_in_score, [ alpha = 255 ], END.score_fade)
         } with {
             pico.layer.image [ mode='!', key=:restart, path="media/restart.png" ]
-            pico.layer.text [ key=:score_label, dim=[ '!', h=18 ], text="the city is gone. you saved_" ++ score ++ "_lives" ]
+            pico.layer.text [ key=:score_label, dim=[ '!', h=18 ], text="the city is gone. you saved " ++ score ++ " lives" ]
             val city_rect = [ '%', x = 0.5, y = CITY.y, w = CITY.w, h = CITY.h ]
             val explosion_rect = [ '%', x = 0.5, y = EXPLOSION.y, w = EXPLOSION.w, h = EXPLOSION.h, anchor = 'S' ]
             val score_rect = [ '%', x = 0.5, y = 0.2 ]
