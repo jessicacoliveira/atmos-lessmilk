@@ -242,7 +242,7 @@ A especificação do comportamento é a mesma tanto para Phaser quanto para Atmo
 ## Tempo de vida
 ### Letras
 
-![Save the City](stc_phaser_lifespan.png)
+![Save the City](prints_readme/stc_phaser_lifespan.png)
 
 Cada número é uma ação: as setas são saltos de execução e os círculos sem seta são ações que acontecem naquela linha. Em destaque verde é a atribuição que o próximo `create` sobrescreve.
 
@@ -270,7 +270,7 @@ Como no Run, a troca de tela (state.start()) tira os objetos do mundo, mas não 
 | próximo `create` | `this.group_text` passa a apontar para um grupo novo | já tinha saído | sim, pelo coletor de lixo |
 | `destroy` | anula as referências e destrói os tratadores de eventos | sim | sim, mas nunca é chamado no Save the City |
 
-![Save the City](stc_atmos_lifespan.png)
+![Save the City](prints_readme/stc_atmos_lifespan.png)
 
 Em Atmos, **o tempo de vida está restrito ao próprio bloco de código**.
 
